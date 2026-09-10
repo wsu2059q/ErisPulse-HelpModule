@@ -39,13 +39,15 @@ class HelpModule(BaseModule):
         return module_config
 
     def _get_all_prefixes(self) -> list:
-        """获取所有命令前缀列表"""
-        event_config = config.getConfig("ErisPulse.event", {})
-        command_config = event_config.get("command", {})
-        prefix = command_config.get("prefix", "/")
+        """获取所有命令前缀列表（优先读框架维护的 command.prefix，旧版回退手读配置）"""
+        prefix = getattr(command, "prefix", None)
+        if prefix is None:
+            event_config = config.getConfig("ErisPulse.event", {}) or {}
+            command_config = event_config.get("command", {}) or {}
+            prefix = command_config.get("prefix", "/")
         if isinstance(prefix, list):
             return [str(p) for p in prefix] if prefix else ["/"]
-        return [str(prefix)]
+        return [str(prefix)] if prefix else ["/"]
 
     def _get_command_prefix(self) -> str:
         """获取主显示前缀（第一个）"""
@@ -71,21 +73,47 @@ class HelpModule(BaseModule):
 
         return help_command
 
-    def _build_command_list(self) -> List[Dict]:
+    # ==================== 会话感知查询（旧版框架自动回退） ====================
+
+    @staticmethod
+    def _query_commands(event) -> Dict:
+        """获取命令注册表；新版框架按作用域过滤当前会话不可用模块的命令"""
+        try:
+            return command.get_commands(event=event)
+        except TypeError:
+            return command.get_commands()
+
+    @staticmethod
+    def _query_visible_commands(event) -> Dict:
+        """获取可见命令；新版框架按作用域过滤当前会话不可用模块的命令"""
+        try:
+            return command.get_visible_commands(event=event)
+        except TypeError:
+            return command.get_visible_commands()
+
+    @staticmethod
+    def _query_command(name: str, event) -> Optional[Dict]:
+        """获取生效命令信息；新版框架在会话不可用时返回 None"""
+        try:
+            return command.get_command(name, event=event)
+        except TypeError:
+            return command.get_command(name)
+
+    def _build_command_list(self, event) -> List[Dict]:
         self.command_list = []
         module_config = self._get_config()
         show_hidden = module_config.get("show_hidden_commands", False)
 
         if show_hidden:
-            all_commands = command.get_commands()
+            all_commands = self._query_commands(event)
             for cmd_name in all_commands:
-                cmd_info = command.get_command(cmd_name)
+                cmd_info = self._query_command(cmd_name, event)
                 if cmd_info and cmd_name == cmd_info.get("main_name"):
                     self.command_list.append({"name": cmd_name, "info": cmd_info})
         else:
-            visible_commands = command.get_visible_commands()
+            visible_commands = self._query_visible_commands(event)
             for cmd_name in visible_commands:
-                cmd_info = command.get_command(cmd_name)
+                cmd_info = self._query_command(cmd_name, event)
                 if cmd_info and cmd_name == cmd_info.get("main_name"):
                     self.command_list.append({"name": cmd_name, "info": cmd_info})
 
@@ -105,7 +133,7 @@ class HelpModule(BaseModule):
             platform = event.get_platform()
             args = event.get_command_args()
 
-            commands = self._build_command_list()
+            commands = self._build_command_list(event)
             module_config = self._get_config()
 
             prefixes = self._get_all_prefixes()
