@@ -1,6 +1,6 @@
 [project]
 name = "ErisPulse-HelpModule"
-version = "2.1.4"
+version = "2.1.5"
 description = "ErisPulse 帮助命令模块，提供自动化的命令帮助系统，支持查看所有可用命令及其用法说明"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -17,5 +17,11 @@ dependencies = [
 [project.entry-points."erispulse.module"]
 "HelpModule" = "ErisPulse_HelpModule:HelpModule"
 
+[tool.erispulse]
+min_sdk = "2.10.0"
+
 [tool.setuptools.packages.find]
 include = ["ErisPulse_HelpModule*"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

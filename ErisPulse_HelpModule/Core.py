@@ -1,15 +1,47 @@
 from typing import Dict, List, Optional
 
-from ErisPulse import sdk
+from ErisPulse import BaseI18n, I18nKey, sdk
 from ErisPulse.Core import config
-from ErisPulse.Core.Bases import BaseModule
+from ErisPulse.Core.Bases import BaseModule, ModuleMeta
 from ErisPulse.Core.Event import command
 
 from .templates import HelpTemplates
 
 
 class HelpModule(BaseModule):
-    min_sdk_version = "2.10.0"
+    class I18nClass(BaseI18n):
+        """HelpModule 翻译键（五语）"""
+
+        meta_description: I18nKey = I18nKey(
+            key="HelpModule.meta.description",
+            default="自动生成命令帮助列表与命令详情",
+            zh_CN="自动生成命令帮助列表与命令详情",
+            zh_TW="自動產生指令說明清單與指令詳情",
+            en="Auto-generated command help list and command details",
+            ja="コマンドヘルプ一覧とコマンド詳細の自動生成",
+            ru="Автоматический список справки по командам и детали команд",
+        )
+
+    @staticmethod
+    def get_meta() -> ModuleMeta:
+        """
+        返回模块介绍元信息
+
+        :return: 模块元信息
+        """
+        return ModuleMeta(
+            name="HelpModule",
+            description={
+                "i18n": "HelpModule.meta.description",
+                "default": "自动生成命令帮助列表与命令详情",
+            },
+            version="2.1.5",
+            author="wsu2059q",
+            group="工具",
+            tags=["帮助", "命令", "help"],
+            min_sdk_version="2.10.0",
+            services=[],
+        )
 
     def __init__(self):
         self.sdk = sdk
